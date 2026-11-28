@@ -2,7 +2,7 @@
 
 Issue: [#47](https://github.com/sequeless/sequeless-prototype/issues/47). Map: [#11](https://github.com/sequeless/sequeless-prototype/issues/11). Plan: [#23](https://github.com/sequeless/sequeless-prototype/issues/23). Placement: [#25](https://github.com/sequeless/sequeless-prototype/issues/25) (its Resolution is the decision this spec implements). Earlier specs it waits for: [spec 14](https://github.com/sequeless/sequeless-query/blob/main/docs/extraction/spec-14-sequeless-query.md) ([#42](https://github.com/sequeless/sequeless-prototype/issues/42), closed).
 
-Status: draft, written 2026-11-26 against `sequeless-prototype` `origin/main` `8389ec6` (cycle 12 base). This document rides in the bootstrap PR (branch `spec-19-bootstrap`), the first code PR of `sequeless/sequeless-knowledge`, not in a docs-only PR. Decisions marked **Navigator** were settled in Navigator session `a5893be1ec70425abb1e8d214a666438` (batch 1: five questions; batch 2: three, section 10).
+Status: draft, written 2026-11-26 against `sequeless-prototype` `origin/main` `8389ec6` (cycle 12 base). This document rides in the bootstrap PR (branch `spec-19-bootstrap`), the first code PR of `sequeless/sequeless-knowledge`, not in a docs-only PR. Decisions marked **Navigator** were settled in Navigator session `a5893be1ec70425abb1e8d214a666438` (batch 1: five questions; batch 2: three, section 10) and in session `5e41e50dc8bf4207b1b54b0a59f7bccc` (batch 3: one question, the section 7 gate).
 
 ## 1. Identity, stage and dependencies
 
@@ -45,8 +45,8 @@ Three modules, as #25 Resolution lists them. There is no provider adapter in thi
 | Module | Depends on (main) | Test scope |
 |---|---|---|
 | `knowledge-core` | kernel-identity 0.1.1, kernel-values 0.1.1, schema-contract 0.2.0 (`api` and `spi`), query-core 0.2.1, query-field 0.1.1 (declared directly) | query-testkit 0.2.1, query-field-testfixtures 0.2.0, JUnit, ArchUnit, AssertJ |
-| `knowledge-testkit` | knowledge-core 0.1.0; JUnit and AssertJ are main-scope, because the contract is an abstract JUnit test | JUnit, ArchUnit, AssertJ |
-| `knowledge-spring-boot-autoconfig` | knowledge-core 0.1.0, schema-contract, query-core; Spring Boot autoconfigure and Spring context (the Spring Boot 4.1.1 BOM import, as automation pins it) | knowledge-testkit 0.1.0, kernel-identity, kernel-values, query-field (test-only: the QueryService stub names its api types), Spring Boot test and starter test, ArchUnit, AssertJ |
+| `knowledge-testkit` | knowledge-core 0.1.0; JUnit and AssertJ are main-scope, because the contract is an abstract JUnit test | JUnit, ArchUnit |
+| `knowledge-spring-boot-autoconfig` | knowledge-core 0.1.0, schema-contract, query-core; Spring Boot autoconfigure and Spring context (the Spring Boot 4.1.1 BOM import, as automation pins it) | knowledge-testkit 0.1.0, kernel-identity, kernel-values, query-field (test-only: the QueryService stub names its api types), query-spring-boot-autoconfig 0.3.0 (query-core's real autoconfiguration, for the ordering test; pinned in `dependencyManagement`), testcontainers-postgresql and testcontainers-junit-jupiter, postgresql and spring-jdbc (the ordering test's DataSource, a `postgres:18` container), Spring Boot test and starter test (`spring-boot-test`, `spring-boot-starter-test`), `spring-boot` and `spring-beans`, JUnit, ArchUnit, AssertJ |
 
 **Query surface (Navigator, batch 1, Q2 and the challenge).** Knowledge consumes the host-facing `QueryService`, not `BrowsePort` or `ReadPort`. `QueryService.browse` takes a `FieldScopeRequest`, a query-field api record, and that is why `query-field` is a direct dependency. The rule is: core may import `org.sequeless.query.api` and `org.sequeless.query.field.api` (types only). It must not import `org.sequeless.query.spi`, `org.sequeless.query.internal`, `org.sequeless.query.field.spi` or `org.sequeless.query.field.internal`, nor Spring. Option B (a knowledge-owned port with the `QueryService` adapter in the autoconfiguration module) was rejected: it adds a port with no second implementer.
 
@@ -67,7 +67,11 @@ Three modules, as #25 Resolution lists them. There is no provider adapter in thi
 
 - `ci.yml` and `release.yml` call the reusable workflows of `sequeless/sequeless-build` pinned to `workflows-v0.1.3` (`8cebaa03c8ba188b31f6c0c7b4c4bb0e2c9dacd2`), the latest tag at PR time (`git ls-remote --tags`). The template's `workflows-v0.1.2` pin is replaced. The template's `release.yml` guard against the template repo is removed (this repo is released).
 - `codeql.yml` and `pr-title.yml` come from the template unchanged.
-- **Gate, per PR.** `source ~/.bashrc.ext && export JAVA_HOME=/opt/sdkman/candidates/java/25.0.3-tem && mvn spotless:apply && mvn -B -Prelease verify`, run under `flock -w 1800 $HOME/.mvn-build.lock`, with `MAVEN_OPTS=-Xmx1g` and `-T 1`. `~/.bashrc.ext` (the Packages token) is sourced in the same command as every `mvn` run.
+- **Gate, per PR.** Set by the Navigator (section 10, batch 3). `source ~/.bashrc.ext && export JAVA_HOME=/opt/sdkman/candidates/java/25.0.3-tem && mvn -B -ntp verify`, run under `flock -w 1800 $HOME/.mvn-build.lock`, with `MAVEN_OPTS=-Xmx1g` and `-T 1` as local resource limits (they do not change what the gate checks). `~/.bashrc.ext` (the Packages token) is sourced in the same command as every `mvn` run.
+  - This is the command CI runs: `ci.yml` calls `maven-ci.yml` at the pin above, whose `maven-args` default is `verify` and whose build step runs `mvn -B -ntp verify`.
+  - `spotless-maven-plugin` `check` is bound to the `verify` phase in the parent POM (sequeless-build-parent 0.1.3, execution `spotless-check`), so formatting is checked by the gate and by CI. If `spotless:check` fails, fix the formatting and re-run the gate.
+  - `spotless:apply` is not part of the gate. It failed at the aggregator root with a plugin-prefix error in [PR #4](https://github.com/sequeless/sequeless-knowledge/pull/4).
+  - `-Prelease` is not part of the gate. The parent POM's comment says the release workflow activates it; the profile attaches sources and javadoc.
 - **Java level.** The parent compiles at `maven.compiler.release` 21 (sequeless-build-parent 0.1.3, its default). The gate runs on JDK 25, so the release is 21 and the build JDK is 25.
 
 ## 8. ADRs
@@ -106,6 +110,12 @@ Copied from #47, with the status at this PR:
 | 3 | `QueryService.read` | **Browse only** (see section 5) | A read per citation adds N reads and a second visibility check, with no new guarantee |
 | 4 | Schema read before or after the empty-retrieval check | **Before**: the order is schema read, browse, inference. `NoConsistentOntologyException` propagates even when retrieval is empty; an empty retrieval returns `answered = false` with zero inference calls | A missing or inconsistent ontology is a configuration fault and should fail the same way on every call. The stricter contract can be relaxed later without breaking callers |
 
+**Batch 3 (session `5e41e50dc8bf4207b1b54b0a59f7bccc`, one question, the section 7 gate):**
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 (`set_plan`) | Which gate section 7 states: A, the CI command `mvn -B -ntp verify`; B, change CI to run the spec's `spotless:apply && mvn -B -Prelease verify`; C, `spotless:check` plus the CI command | **Option A**: the gate is `mvn -B -ntp verify`. `spotless:apply` and `-Prelease` are removed from the gate | The gate then equals what CI runs (`maven-ci.yml` default `verify`), and the parent POM already binds `spotless:check` to `verify` |
+
 **Checks the driver made against source (recorded in the Navigator session).**
 
 - `Page(number, size)` is 0-based; `size` is 1 to 500, so `maxObjects` is validated to the same range.
@@ -121,7 +131,7 @@ Copied from #47, with the status at this PR:
 
 - **O-1 (parent, BOM).** The `sequeless-build` BOM entry waits for the parent's approval (section 6). Nothing in `sequeless-build` changes until then.
 - **O-2 (Navigator, consumer).** The `InferencePort` is consumed by the use case in this repo. The "no port before a consumer" rule has no source in #24. The Navigator's batch 1 decision (option B) stands. If a later review disagrees, it goes to the Navigator.
-- **O-3 (autoconfiguration order).** `KnowledgeAutoConfiguration` must run after the query autoconfiguration, so that the host's `QueryService` bean exists when the knowledge bean's conditions are evaluated. It names that class with `afterName` and does not depend on the query artifact. Unverified until the context test runs against the query autoconfiguration's class name.
+- **O-3 (autoconfiguration order). Closed by [PR #4](https://github.com/sequeless/sequeless-knowledge/pull/4), squash `d958b13` (2026-11-28).** `KnowledgeAutoConfiguration` must run after the query autoconfiguration, so that the host's `QueryService` bean exists when the knowledge bean's conditions are evaluated. It names that class with `afterName` (`org.sequeless.query.autoconfig.QueryServiceAutoConfiguration`) as a string, so the module does not compile against `query-spring-boot-autoconfig`; that artifact is test scope only. `KnowledgeAutoConfigurationOrderingTest` loads that real class, with query-core's `QueryAutoConfiguration`, and asserts that the query service bean is registered before `answerQuestion`. PR #4 reports 9 tests run and 0 failures in `knowledge-spring-boot-autoconfig`; CI on `d958b13` succeeded.
 
 ## 11. Hazards and risks
 
@@ -134,10 +144,10 @@ Copied from #47, with the status at this PR:
 
 ## 12. As built
 
-Counts from the final `spotless:apply verify` over the three modules (JDK 25, release 21, 2026-11-26). Each module was re-verified after its last change.
+Counts from the final verify over the three modules (JDK 25, release 21, 2026-11-26; at that date the gate still included `spotless:apply`). Each module was re-verified after its last change. The `knowledge-spring-boot-autoconfig` row changed on 2026-11-28: PR #4 added the ordering test, so the count went from 8 to 9. The other two counts were checked against `main` on 2026-11-28 and are unchanged.
 
 | Module | Tests | Notes |
 |---|---|---|
 | `knowledge-core` | 75 | `AnswerQuestion` (use case), `AnswerRequest`, `Answer`, `AnswerQuestionFactory`, the `InferencePort` SPI, prompt and citation rules, value rendering, boundary rules (the factory may reach internal only through `DefaultAnswerQuestion`) |
 | `knowledge-testkit` | 11 | `InferencePortContract` (abstract JUnit contract, adapters extend it), `FakeInferencePort` (recording fake), boundary rules |
-| `knowledge-spring-boot-autoconfig` | 8 | `KnowledgeAutoConfiguration` (wires `AnswerQuestion` only when `QueryService`, `SchemaSource` and `InferencePort` beans exist, and backs off to a host bean); context tests use stubs, not query-core's real autoconfiguration (O-3 stays open); boundary rules |
+| `knowledge-spring-boot-autoconfig` | 9 | 5 context tests (`KnowledgeAutoConfigurationTest`: `KnowledgeAutoConfiguration` wires `AnswerQuestion` only when `QueryService`, `SchemaSource` and `InferencePort` beans exist, and backs off to a host bean; the `QueryService` is a stub); 1 ordering test (`KnowledgeAutoConfigurationOrderingTest`, query-core's real autoconfiguration, O-3, added by PR #4); 3 boundary rules (ArchUnit) |
