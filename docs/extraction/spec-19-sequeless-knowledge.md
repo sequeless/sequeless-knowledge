@@ -2,7 +2,7 @@
 
 Issue: [#47](https://github.com/sequeless/sequeless-prototype/issues/47). Map: [#11](https://github.com/sequeless/sequeless-prototype/issues/11). Plan: [#23](https://github.com/sequeless/sequeless-prototype/issues/23). Placement: [#25](https://github.com/sequeless/sequeless-prototype/issues/25) (its Resolution is the decision this spec implements). Earlier specs it waits for: [spec 14](https://github.com/sequeless/sequeless-query/blob/main/docs/extraction/spec-14-sequeless-query.md) ([#42](https://github.com/sequeless/sequeless-prototype/issues/42), closed).
 
-Status: draft, written 2026-11-26 against `sequeless-prototype` `origin/main` `8389ec6` (cycle 12 base). This document rides in the bootstrap PR (branch `spec-19-bootstrap`), the first code PR of `sequeless/sequeless-knowledge`, not in a docs-only PR. Decisions marked **Navigator** were settled in Navigator session `a5893be1ec70425abb1e8d214a666438` (batch 1: five questions; batch 2: three, section 10) and in session `5e41e50dc8bf4207b1b54b0a59f7bccc` (batch 3: one question, the section 7 gate).
+Status: done. Written 2026-11-26 against `sequeless-prototype` `origin/main` `8389ec6` (cycle 12 base). The code landed in the bootstrap PR (branch `spec-19-bootstrap`), the first code PR of `sequeless/sequeless-knowledge`, with follow-up PRs. The release, the BOM entry and the BOM re-release are done (sections 6 and 9). Decisions marked **Navigator** were settled in Navigator session `a5893be1ec70425abb1e8d214a666438` (batch 1: five questions; batch 2: three, section 10) and in session `5e41e50dc8bf4207b1b54b0a59f7bccc` (batch 3: one question, the section 7 gate).
 
 ## 1. Identity, stage and dependencies
 
@@ -13,7 +13,7 @@ Status: draft, written 2026-11-26 against `sequeless-prototype` `origin/main` `8
 - **Prototype.** This spec makes no prototype PR. The prototype keeps its old behaviour until spec 17 (ruling of the parent, 2026-11-26). The prototype has no reasoning over instances today (DR-05; #25 "What is already placed"), so the knowledge repo has no prototype behaviour to match. The divergence risk that remains is recorded in section 11 (D-1).
 - **This spec does not:**
   - change `sequeless-query`, `sequeless-ontology`, `sequeless-filter` or `sequeless-kernel`;
-  - change `sequeless-build` (the BOM entry waits for the parent's approval, section 6);
+  - change `sequeless-build` (the BOM entry landed and is released in `sequeless-bom` 0.5.0; section 6 has the detail);
   - add a provider adapter (section 5, ADR 0002).
 
 ## 2. Moves
