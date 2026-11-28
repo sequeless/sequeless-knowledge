@@ -60,7 +60,7 @@ Three modules, as #25 Resolution lists them. There is no provider adapter in thi
 - **Mechanism.** release-please in manifest mode with the `maven-workspace` plugin, `initial-version` 0.1.0, `always-bump-patch` and `skip-snapshot` (the automation config, section 6 of spec 15). The manifest starts `{}`; the first release writes the entries.
 - **Tags.** `<module>-v0.1.0`, `include-component-in-tag` true.
 - **Deploy namespace.** Each module POM sets `sequeless.github.repository` to `sequeless-knowledge`. Without it the parent deploys to `sequeless-build` and gets a 403.
-- **BOM change (BLOCKED, owner-of-BOM).** `sequeless-bom` in `sequeless/sequeless-build` gains the three knowledge artifacts at 0.1.0 after their release, and a `KnowledgeBomContractTest` in `bom-contracts` runs the testkit's contract. **Nothing in `sequeless-build` changes in this PR.** The parent must approve the edit first (the parent's ruling, cycle 12). This is the only DoD item that waits on the parent.
+- **BOM change (landed and released).** `sequeless-bom` in `sequeless/sequeless-build` lists `knowledge-core`, `knowledge-testkit` and `knowledge-spring-boot-autoconfig` at 0.1.0, and `bom-contracts` runs `KnowledgeBomContractTest` against the testkit's contract. The change is [sequeless-build PR #65](https://github.com/sequeless/sequeless-build/pull/65), merge `cabb2330c` (2026-11-26). The first BOM release that carries it is **`sequeless-bom` 0.3.0** (tag `sequeless-bom-v0.3.0`, `2f97871cb`, 2026-11-26; `sequeless-bom` 0.2.0 does not list them). The current release, **`sequeless-bom` 0.5.0** (tag `sequeless-bom-v0.5.0`, `f1b9fa5b9`), lists the same three entries. Verified 2026-11-28 on `sequeless-build` `main` at `8a016c6` and in the released 0.5.0 POM on GitHub Packages.
 - **Release PR.** Pre-approved (minor or patch). Merged after its checks pass, with no `--admin` bypass of a red check.
 
 ## 7. CI and workflows
@@ -83,10 +83,10 @@ Three modules, as #25 Resolution lists them. There is no provider adapter in thi
 
 Copied from #47, with the status at this PR:
 
-- "The new repo's CI is green." **Open until the bootstrap PR's CI runs green.**
+- "The new repo's CI is green." **Done.** CI, Release and CodeQL are green on `main` at `2f38675` (2026-11-28): runs `46165531552` (CI), `46165531612` (Release) and `46165531629` (CodeQL).
 - "The prototype's CI is green against released artifacts (never a SNAPSHOT on main)." **Not affected by a code change here: the prototype makes no PR in spec 19.** Checked by a read-only build of the prototype at `origin/main` in a throwaway checkout, recorded in the handoff; no prototype PR.
-- "The BOM's CI, which runs every testkit contract, is green." **Blocked** on the BOM entry (section 6).
-- "The release and the BOM re-release are done." **Open.** The release follows the merge of this PR; the BOM re-release waits for the parent's approval.
+- "The BOM's CI, which runs every testkit contract, is green." **Done.** `bom-contracts / maven` is green on `sequeless-build` `main` at `8a016c6` (2026-11-28), and that commit holds `KnowledgeBomContractTest`.
+- "The release and the BOM re-release are done." **Done.** The tags `knowledge-core-v0.1.0`, `knowledge-testkit-v0.1.0` and `knowledge-spring-boot-autoconfig-v0.1.0` all point at `0023c2f` (`chore: release main (#3)`, 2026-11-26), and their 0.1.0 POMs are on GitHub Packages. The BOM re-release is `sequeless-bom` 0.3.0 (first with the knowledge entries), and 0.5.0 is current (section 6).
 - "For cut-over specs: the prototype deleted the moved code in a commit that names the target repo and the import commit's SHA." **Not applicable.** Nothing moves.
 
 ## 10. Navigator decisions and open items
@@ -129,7 +129,7 @@ Copied from #47, with the status at this PR:
 
 **Open items:**
 
-- **O-1 (parent, BOM).** The `sequeless-build` BOM entry waits for the parent's approval (section 6). Nothing in `sequeless-build` changes until then.
+- **O-1 (parent, BOM). Closed.** The `sequeless-build` BOM entry landed in PR #65 (merge `cabb2330c`, 2026-11-26) and is released from `sequeless-bom` 0.3.0 on (section 6). Evidence: `sequeless-build` `main` at `8a016c6` lists the three entries and its `bom-contracts` check is green; the released `sequeless-bom` 0.5.0 POM lists them too.
 - **O-2 (Navigator, consumer).** The `InferencePort` is consumed by the use case in this repo. The "no port before a consumer" rule has no source in #24. The Navigator's batch 1 decision (option B) stands. If a later review disagrees, it goes to the Navigator.
 - **O-3 (autoconfiguration order). Closed by [PR #4](https://github.com/sequeless/sequeless-knowledge/pull/4), squash `d958b13` (2026-11-28).** `KnowledgeAutoConfiguration` must run after the query autoconfiguration, so that the host's `QueryService` bean exists when the knowledge bean's conditions are evaluated. It names that class with `afterName` (`org.sequeless.query.autoconfig.QueryServiceAutoConfiguration`) as a string, so the module does not compile against `query-spring-boot-autoconfig`; that artifact is test scope only. `KnowledgeAutoConfigurationOrderingTest` loads that real class, with query-core's `QueryAutoConfiguration`, and asserts that the query service bean is registered before `answerQuestion`. PR #4 reports 9 tests run and 0 failures in `knowledge-spring-boot-autoconfig`; CI on `d958b13` succeeded.
 
