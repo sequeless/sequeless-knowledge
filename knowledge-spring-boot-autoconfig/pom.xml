@@ -69,6 +69,12 @@
         <artifactId>query-field</artifactId>
         <version>0.1.1</version>
       </dependency>
+      <!-- Released query autoconfiguration, used only by the ordering test (test scope below). -->
+      <dependency>
+        <groupId>org.sequeless</groupId>
+        <artifactId>query-spring-boot-autoconfig</artifactId>
+        <version>0.3.0</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
@@ -105,6 +111,33 @@
     <dependency>
       <groupId>org.sequeless</groupId>
       <artifactId>query-field</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Real query-core autoconfiguration for KnowledgeAutoConfigurationOrderingTest. -->
+    <dependency>
+      <groupId>org.sequeless</groupId>
+      <artifactId>query-spring-boot-autoconfig</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- Postgres for the ordering test. Versions come from spring-boot-dependencies, as in the prototype. -->
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-jdbc</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
