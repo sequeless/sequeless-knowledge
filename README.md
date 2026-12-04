@@ -1,35 +1,38 @@
 # sequeless-knowledge
 
-This library answers a question over stored Sequeless objects. It gets the matching objects from the Query side. Then it sends them to a model that the host supplies.
+sequeless-knowledge is a Java library. It answers a question over stored Sequeless objects. It reads a page of those objects through the Query side and sends them to a model that the host supplies.
 
-## Who uses it
+## Use it
 
-The host supplies a `SchemaSource` bean and an `InferencePort` bean. The host also adds `query-spring-boot-autoconfig`. Its `QueryServiceAutoConfiguration` supplies the `QueryService` bean and needs a `DataSource` bean.
+A Spring Boot host adds `knowledge-spring-boot-autoconfig`, which brings `knowledge-core` with it.
 
-Without Spring Boot, the host calls `AnswerQuestionFactory.create` with a `QueryService`, a `SchemaSource` and an `InferencePort`.
+```xml
+<dependency>
+  <groupId>org.sequeless</groupId>
+  <artifactId>knowledge-spring-boot-autoconfig</artifactId>
+  <version><version></version>
+</dependency>
+```
 
-An adapter author implements `InferencePort` for a model provider. The author extends the abstract `InferencePortContract` to test the adapter. This repo contains no provider adapter (`docs/adr/0002-inference-port-has-no-adapter-here.md`).
+Replace `<version>` with the version in the [Status](#status) section. Maven reads the artifacts from GitHub Packages, which needs a token with `read:packages`. See [Build and test](#build-and-test).
 
-## Status
+The host supplies a `SchemaSource` bean and an `InferencePort` bean. The host also adds `query-spring-boot-autoconfig`, which needs a `DataSource` bean. Its `QueryServiceAutoConfiguration` supplies the `QueryService` bean.
 
-The current release is 0.1.0. The maintainers update the library.
+Without Spring Boot, the host depends on `knowledge-core` and calls `AnswerQuestionFactory.create` with a `QueryService`, a `SchemaSource` and an `InferencePort`.
 
-## Place in the organization
-
-- `sequeless-build` supplies the Maven parent `sequeless-build-parent` 0.1.3 and the reusable CI workflows.
-- `sequeless-kernel` supplies `kernel-identity` (scope, tenant, principal) and `kernel-values` (object ids, values).
-- `sequeless-ontology` supplies `schema-contract`, which holds the `SchemaSource` read port.
-- `sequeless-query` supplies `query-core`, `query-field` and the Query side autoconfiguration.
+An adapter author implements `InferencePort` for a model provider. The author extends the abstract `InferencePortContract` from `knowledge-testkit` to test the adapter. This repo contains no provider adapter ([ADR 0002](docs/adr/0002-inference-port-has-no-adapter-here.md)).
 
 ## Modules
 
 | Module | Purpose |
 |---|---|
-| `knowledge-core` | the `AnswerQuestion` use case, the `InferencePort` SPI, and the prompt and citation rules |
-| `knowledge-testkit` | the `InferencePort` contract and a recording fake |
-| `knowledge-spring-boot-autoconfig` | registers `AnswerQuestion` when the host supplies its beans |
+| [`knowledge-core`](knowledge-core/) | the `AnswerQuestion` use case, the `InferencePort` SPI, and the prompt and citation rules |
+| [`knowledge-testkit`](knowledge-testkit/) | the `InferencePort` contract and a recording fake |
+| [`knowledge-spring-boot-autoconfig`](knowledge-spring-boot-autoconfig/) | registers `AnswerQuestion` when the host supplies its beans |
 
-## Public contracts
+## Design
+
+### Public contracts
 
 Paths are under `<module>/src/main/java/org/sequeless/knowledge/`.
 
@@ -46,7 +49,13 @@ Paths are under `<module>/src/main/java/org/sequeless/knowledge/`.
 
 The query-field types `ClassRef`, `VersionPolicy` and `TraversalConfig` appear in `AnswerRequest`. A change to them is a change to the public API of this library.
 
-## Diagrams
+### Boundaries
+
+ArchUnit rules in the `BoundaryRulesTest` of each module apply these limits.
+
+- Core has no Spring (`knowledge-core` test, line 27).
+- API and SPI types never depend on `internal`. The factory reaches it only through `DefaultAnswerQuestion` (`knowledge-core` test, lines 51 and 68).
+- Autoconfiguration never reaches the `internal` package (`knowledge-spring-boot-autoconfig` test, line 50).
 
 ### Maven dependencies
 
@@ -120,37 +129,51 @@ flowchart TD
     has -- "no" --> reg["Register answerQuestion"]
 ```
 
-## Boundaries
+## Status
 
-ArchUnit rules in the `BoundaryRulesTest` of each module apply these limits.
+The library is pre-1.0. The current release is 0.1.0. The maintainers update the library.
 
-- Core has no Spring (`knowledge-core` test, line 27).
-- API and SPI types never depend on `internal`. The factory reaches it only through `DefaultAnswerQuestion` (lines 51 and 68).
-- Autoconfiguration never reaches the `internal` package (`knowledge-spring-boot-autoconfig` test, line 50).
+- Versions come from `.release-please-manifest.json`, which lists the version of each module. Release-please updates it.
+- The release workflow publishes the released artifacts to GitHub Packages.
+- Each module takes its Maven parent, `sequeless-build-parent`, at version 0.1.3.
 
-## Direction
+**Now:** No pull request is open.
 
-### Now
+**Deferred by decision:**
 
-No pull request is open.
+- A provider adapter ([ADR 0002](docs/adr/0002-inference-port-has-no-adapter-here.md)). `complete` returns a `String`, so a structured reply needs a new method or port.
+- A `QueryService` read use case. It is an additive change ([ADR 0001](docs/adr/0001-knowledge-is-read-only-over-the-query-side.md)).
+- A write port. It needs a host that uses it and a new ADR ([ADR 0001](docs/adr/0001-knowledge-is-read-only-over-the-query-side.md)).
 
-### Deferred by decision
+**Open:** The repo records no host yet. Issue #1 is the Renovate dependency dashboard.
 
-- A provider adapter (ADR 0002). `complete` returns a `String`, so a structured reply needs a new method or port.
-- A `QueryService` read use case. It is an additive change (ADR 0001).
-- A write port. It needs a host that uses it and a new ADR (ADR 0001).
+## Build and test
 
-### Open
+Prerequisites:
 
-The repo records no host yet. Issue #1 is the Renovate dependency dashboard.
-
-## Local build
-
-Maven reads the parent POM and the released artifacts from GitHub Packages. Export a token with `read:packages` before each Maven run.
+- JDK 25. The devcontainer in `.devcontainer/` provides it.
+- The Maven wrapper, `./mvnw`, which the repo commits. No local Maven install is needed.
+- A GitHub token with `read:packages`, exported as `GITHUB_PACKAGES_TOKEN` before each Maven run. Maven reads the parent POM and the released artifacts from GitHub Packages. The `github` server in `~/.m2/settings.xml` reads the token from that variable. The `sequeless-build` README has the full server entry.
 
 ```bash
-export GITHUB_PACKAGES_TOKEN=<PAT with read:packages>
 make verify
 ```
 
-The `github` server in `~/.m2/settings.xml` reads the token from `GITHUB_PACKAGES_TOKEN`. The `sequeless-build` README has the full server entry.
+Run `make help` for the other targets.
+
+## Documentation
+
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): the contributor process and the quality gates.
+- [`GLOSSARY.md`](GLOSSARY.md): the domain terms of this repo.
+- [`docs/adr/`](docs/adr/): the architecture decision records.
+
+## Related repositories
+
+- `sequeless-build`: supplies the Maven parent `sequeless-build-parent` and the reusable CI workflows.
+- `sequeless-kernel`: supplies `kernel-identity` (scope, tenant, principal) and `kernel-values` (object ids, values).
+- `sequeless-ontology`: supplies `schema-contract`, which holds the `SchemaSource` read port.
+- `sequeless-query`: supplies `query-core`, `query-field` and the Query side autoconfiguration.
+
+## License
+
+This project is licensed under the [Apache License 2.0](LICENSE).
