@@ -10,7 +10,7 @@ A Spring Boot host adds `knowledge-spring-boot-autoconfig`, which brings `knowle
 <dependency>
   <groupId>org.sequeless</groupId>
   <artifactId>knowledge-spring-boot-autoconfig</artifactId>
-  <version><version></version>
+  <version>VERSION</version>
 </dependency>
 ```
 
