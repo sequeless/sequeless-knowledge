@@ -21,8 +21,9 @@ Those belong in adapter modules. Maven dependency declarations enforce the rest.
 
 ## Adapter strategy
 
-Each port has a default adapter, and a configuration property selects it, not code branching
-or feature flags. Contract tests in a testkit module hold every adapter to the same guarantees.
+Each port has one or more adapters. If a repo contains a default adapter, a configuration property selects it, not code branches or feature flags. Contract tests in a testkit module hold every adapter to the same guarantees.
+
+In this repo, the host supplies the `InferencePort` bean, because the repo contains no adapter (ADR 0002).
 
 ## How agents should apply this
 
