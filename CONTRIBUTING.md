@@ -14,7 +14,7 @@ make verify    # confirm a green baseline
 
 CI reads the organization secret `PACKAGES_READ_TOKEN`.
 
-Your `~/.m2/settings.xml` needs a `github` server entry (`server-id: github`) with the same PAT.
+Your `~/.m2/settings.xml` needs a `github` server entry (`server-id: github`). Its password is `${env.GITHUB_PACKAGES_TOKEN}`, so the entry reads the variable you export above.
 
 CI calls reusable workflows from `sequeless-build`. A commit SHA pins each call. CI and release use tag `workflows-v0.1.3`. CodeQL uses tag `workflows-v0.1.2`. The parent POM is `sequeless-build-parent` 0.1.3.
 
